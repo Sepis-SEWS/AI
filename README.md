@@ -2,17 +2,26 @@
 
 PhysioNet/CinC Challenge 2019의 ICU 환자 시간별 기록으로 **최근 24시간 관찰 → 패혈증 약 6시간 조기경보**를 구현하는 팀 프로젝트입니다. 과제/연구용 프로토타입으로, 실제 임상 적용이 검증된 의료기기가 아닙니다.
 
-## 발표용 최종 연구 후보 (2026-11-28)
+## 최종 AI 연구 모델 및 전달 절차 (2026-11-29)
 
-- v2-16 Personal XGBoost, ID `d8767483601d3c60`, 개발 Validation AP **0.20512038364974094**, AUROC **0.8807728750027669**.
-- v1 Validation AP 0.135410 대비 약 51.48% 상대 개선; AP 0.40 목표 미달. v2 독립 Test 미실시.
-- 40개 변수 및 환자 초기/과거 관측 이력 사용. 기존 16변수·최근 24시간 추론 계약과 다르므로 확장 연구 후보로 고정하고, 기존 v1 서비스 모델 및 백엔드 계약은 변경하지 않는다.
-- 최종 후보의 확률 보정, SHAP, utility, 별도 5-fold 및 서비스 추론 검증은 미완료. 다른 모델의 결과를 이 후보의 성과로 간주하지 않는다.
-- 모델 바이너리는 .gitignore 정책상 로컬에만 존재할 수 있다. 원격에서 결과 JSON과 점수 배열은 확인했으나 바이너리 존재 및 실행은 확인하지 않았다.
-- 로컬 후보 경로: `reports/tree_v2_16/final/d8767483601d3c60/model.joblib`. 재현 코드: `src/training/run_history_feature_search.py` (전체 v2-16 검색 실행기). 기존 파일이 있다면 불필요한 재학습 없이 보존한다.
-- 기존 상세 실험 코드와 중간 출력은 [백업 브랜치](https://github.com/Sepis-SEWS/AI/tree/archive/v2-experiments-20261128)에 보존. main에는 핵심 결과 요약, 최종 후보 결과, 재현 의존성 및 v1 추론·검증 코드 유지.
-- 한계: 전체 시간별 양성 약 1.8%, 높은 검사실 결측 및 불규칙 측정, Set A/B 분포 차이, 일부 SOFA 원천 변수 부재, 반복 Validation 선택 편향. 목표 미달에 대한 가능한 설명이며 인과 효과는 확정하지 않았다.
-- [발표용 최종 보고서](https://app.notion.com/p/426b50e0cbca817a8331d93b52de53dd)
+- 최종 모델: v2-16 Personal XGBoost, ID `d8767483601d3c60`. Validation AP 0.205120, AUROC 0.880773.
+- 고정 v2 평가: AP 0.197123, AUROC 0.863582, sensitivity 0.455618, specificity 0.944211, precision 0.173090, normalized utility 0.243814. 8,068명 중 6,149명에 대해 135,693개 시점 예측. 기존 v1에서 이미 사용한 Test 코호트이며 새로운 외부 검증이 아니다.
+- 최종 raw 임계값 0.10338947921991348 (Validation에서 특이도 95% 이상 조건으로 선택). Platt 보정값은 별도로 반환하며 경보는 raw 점수 기준이다. 보정 후 Brier 0.022006으로 raw 0.021967보다 개선되지 않았으므로 임상 확률로 검증됐다고 주장하지 않는다.
+- 마지막 앙상블: 94개 후보, 비교 AP 0.194507 → 0.199693, 차이 +0.005187, 환자 bootstrap CI [-0.004610, 0.018215]. 안정적 개선 근거 부족으로 미채택. 전체 탐색 Validation AP 0.212601은 최종 Test 결과가 아니다.
+- 사용자 로컬 검증: 합성 입력 self-test PASS, Validation 12명/36 시점 archived score parity PASS (최대 절대 오차 8.381903171539307e-08), 재학습 및 Test 읽기 없음.
+- 현재 기존 Backend/Frontend는 v1 연동 상태이며 v2 전환 전까지 기존 서비스 계약을 유지한다. v2는 원본 40개 변수(ICULOS 포함) 및 전체 누적 관측 이력이 필요하다. 기존 16변수만 전달하면 검증한 성능을 보장할 수 없다.
+- 원본 라벨은 추론 입력 금지. 결측값은 null. 24행 미만은 insufficient_history, risk_score=null, alert=false. 24행 이후 score는 0~1, alert는 raw 임계값 비교.
+- 모델/보정 파일과 정책은 로컬 보존. 기존 산출물 및 Test 결과를 덮어쓰거나 재학습하지 않는다.
+- 기존 상세 실험은 [백업 브랜치](https://github.com/Sepis-SEWS/AI/tree/archive/v2-experiments-20261128)에 보존.
+- [발표용 연구 보고서](https://app.notion.com/p/426b50e0cbca817a8331d93b52de53dd)
+
+### 전달용 패키지 생성 (Windows PowerShell, AI 루트)
+
+```powershell
+python src/inference/package_v2.py
+```
+
+생성되는 ZIP에는 검증된 모델·보정기·정책, 추론 코드와 재현에 필요한 소스 및 의존성 버전이 포함된다. 환자 원본, 분할표, 예측 점수 배열은 포함하지 않는다. 신뢰된 팀 파일만 joblib로 로드한다. 패키지 생성 후 출력된 경로를 팀에 전달한다. 백엔드/프론트 전환 및 실제 서비스 통합 검증은 별도 작업이다.
 
 ## 레포지토리 구성
 - [AI](https://github.com/Sepis-SEWS/AI): 데이터·특징·XGBoost/LSTM·앙상블·검증·SHAP·Calibration
