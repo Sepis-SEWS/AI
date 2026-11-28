@@ -1,0 +1,29 @@
+{
+  "patients": 8068,
+  "scored_patients": 6149,
+  "rows": 135693,
+  "positive_rate": 0.02499023531059082,
+  "ap": 0.19712340068511966,
+  "auroc": 0.8635824336126403,
+  "brier_raw": 0.021966833621263504,
+  "brier_calibrated": 0.022006098181009293,
+  "ece_calibrated": 0.0023781403115015805,
+  "threshold_raw": 0.10338947921991348,
+  "sensitivity": 0.45561781185491007,
+  "specificity": 0.9442109718673943,
+  "precision": 0.1730898498767645,
+  "confusion": {
+    "tn": 124921,
+    "fp": 7381,
+    "fn": 1846,
+    "tp": 1545
+  },
+  "normalized_utility": 0.24381368524293662,
+  "positive_patient_any_alert": 0.3993174061433447,
+  "negative_patient_any_alert": 0.019246190858059342,
+  "scope": "previously used v1 Test cohort; fixed v2 candidate; not fresh external validation",
+  "hashes": {
+    "model": "8d29dd1360ef45d983a331294b701fb0d56f83e398396fff9078459028feb4ea",
+    "manifest": "91684dafae57c57ecf8ac0dc12d56d13dbb234411557d3abe4eb26ea130d68db"
+  }
+}
