@@ -1,0 +1,100 @@
+{
+  "scope": "exploratory reused Validation only; base models previously selected using full Validation; no independent test",
+  "test_patients_evaluated": 0,
+  "training_performed": false,
+  "tuning_patients": 2480,
+  "comparison_patients": 2480,
+  "candidates": 94,
+  "baseline_full": {
+    "ap": 0.20512038364974094,
+    "auroc": 0.8807728750027669
+  },
+  "baseline_comparison": {
+    "ap": 0.19450655097379344,
+    "auroc": 0.8823546120780803
+  },
+  "selected": {
+    "mode": "raw",
+    "family": "raw_greedy",
+    "weights": {
+      "personal": 0.5271495156249999,
+      "lgb": 0.36447548437499994,
+      "gru": 0.108375
+    },
+    "tuning_ap": 0.22586910109611869
+  },
+  "ensemble_comparison": {
+    "ap": 0.19969310729718498,
+    "auroc": 0.8834111134862459
+  },
+  "ensemble_full_exploratory": {
+    "ap": 0.21260064000676293,
+    "auroc": 0.8839341623176694
+  },
+  "comparison_ap_delta": 0.005186556323391545,
+  "comparison_patient_bootstrap_ci": [
+    -0.004610187771931197,
+    0.01821488282399615
+  ],
+  "improvement_supported": false,
+  "family_tuning_leaders": {
+    "raw_pair": {
+      "mode": "raw",
+      "family": "raw_pair",
+      "weights": {
+        "personal": 0.5,
+        "lgb": 0.5
+      },
+      "tuning_ap": 0.22441567969593454
+    },
+    "raw_multi": {
+      "mode": "raw",
+      "family": "raw_multi",
+      "weights": {
+        "personal": 0.3333333333333333,
+        "segments": 0.3333333333333333,
+        "lgb": 0.3333333333333333
+      },
+      "tuning_ap": 0.22194631578031468
+    },
+    "raw_greedy": {
+      "mode": "raw",
+      "family": "raw_greedy",
+      "weights": {
+        "personal": 0.5271495156249999,
+        "lgb": 0.36447548437499994,
+        "gru": 0.108375
+      },
+      "tuning_ap": 0.22586910109611869
+    },
+    "rank_pair": {
+      "mode": "rank",
+      "family": "rank_pair",
+      "weights": {
+        "personal": 0.5,
+        "lgb": 0.5
+      },
+      "tuning_ap": 0.22218582907847212
+    },
+    "rank_multi": {
+      "mode": "rank",
+      "family": "rank_multi",
+      "weights": {
+        "personal": 0.3333333333333333,
+        "segments": 0.3333333333333333,
+        "lgb": 0.3333333333333333
+      },
+      "tuning_ap": 0.21993699137806808
+    },
+    "rank_greedy": {
+      "mode": "rank",
+      "family": "rank_greedy",
+      "weights": {
+        "personal": 0.5789520882812499,
+        "lgb": 0.42104791171874995
+      },
+      "tuning_ap": 0.22231914772946204
+    }
+  },
+  "decision": "Keep frozen v2-16 and its Test result; ensemble is exploratory only, even if improved."
+}
