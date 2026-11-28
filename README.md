@@ -2,6 +2,18 @@
 
 PhysioNet/CinC Challenge 2019의 ICU 환자 시간별 기록으로 **최근 24시간 관찰 → 패혈증 약 6시간 조기경보**를 구현하는 팀 프로젝트입니다. 과제/연구용 프로토타입으로, 실제 임상 적용이 검증된 의료기기가 아닙니다.
 
+## 발표용 최종 연구 후보 (2026-11-28)
+
+- v2-16 Personal XGBoost, ID `d8767483601d3c60`, 개발 Validation AP **0.20512038364974094**, AUROC **0.8807728750027669**.
+- v1 Validation AP 0.135410 대비 약 51.48% 상대 개선; AP 0.40 목표 미달. v2 독립 Test 미실시.
+- 40개 변수 및 환자 초기/과거 관측 이력 사용. 기존 16변수·최근 24시간 추론 계약과 다르므로 확장 연구 후보로 고정하고, 기존 v1 서비스 모델 및 백엔드 계약은 변경하지 않는다.
+- 최종 후보의 확률 보정, SHAP, utility, 별도 5-fold 및 서비스 추론 검증은 미완료. 다른 모델의 결과를 이 후보의 성과로 간주하지 않는다.
+- 모델 바이너리는 .gitignore 정책상 로컬에만 존재할 수 있다. 원격에서 결과 JSON과 점수 배열은 확인했으나 바이너리 존재 및 실행은 확인하지 않았다.
+- 로컬 후보 경로: `reports/tree_v2_16/final/d8767483601d3c60/model.joblib`. 재현 코드: `src/training/run_history_feature_search.py` (전체 v2-16 검색 실행기). 기존 파일이 있다면 불필요한 재학습 없이 보존한다.
+- 기존 상세 실험 코드와 중간 출력은 [백업 브랜치](https://github.com/Sepis-SEWS/AI/tree/archive/v2-experiments-20261128)에 보존. main에는 핵심 결과 요약, 최종 후보 결과, 재현 의존성 및 v1 추론·검증 코드 유지.
+- 한계: 전체 시간별 양성 약 1.8%, 높은 검사실 결측 및 불규칙 측정, Set A/B 분포 차이, 일부 SOFA 원천 변수 부재, 반복 Validation 선택 편향. 목표 미달에 대한 가능한 설명이며 인과 효과는 확정하지 않았다.
+- [발표용 최종 보고서](https://app.notion.com/p/426b50e0cbca817a8331d93b52de53dd)
+
 ## 레포지토리 구성
 - [AI](https://github.com/Sepis-SEWS/AI): 데이터·특징·XGBoost/LSTM·앙상블·검증·SHAP·Calibration
 - [Backend](https://github.com/Sepis-SEWS/Backend): FastAPI 모델 서빙 및 예측 API
