@@ -1,0 +1,11 @@
+{
+  "hashes": {
+    "model": "8d29dd1360ef45d983a331294b701fb0d56f83e398396fff9078459028feb4ea",
+    "manifest": "91684dafae57c57ecf8ac0dc12d56d13dbb234411557d3abe4eb26ea130d68db"
+  },
+  "threshold_raw": 0.10338947921991348,
+  "calibrator_sha256": "5f0132259e2fd57466effbbdf9dc27519d92eb8d93be43f23966e19d9d510ec9",
+  "rule": "maximize Validation sensitivity subject to specificity >=0.95",
+  "first_23": "no alerts",
+  "test": "prior v1 Test cohort; never use for tuning"
+}

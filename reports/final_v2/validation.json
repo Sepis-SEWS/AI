@@ -1,0 +1,108 @@
+{
+  "patients": 6454,
+  "scored_patients": 4960,
+  "rows": 108748,
+  "positive_rate": 0.024542980100783464,
+  "ap": 0.20512041459073793,
+  "auroc": 0.8807728803007829,
+  "brier_raw": 0.021542785689234734,
+  "brier_calibrated": 0.021560970693826675,
+  "ece_calibrated": 0.003290394254010435,
+  "threshold_raw": 0.10338947921991348,
+  "sensitivity": 0.39265642562757586,
+  "specificity": 0.9501786404472139,
+  "precision": 0.16548239381020052,
+  "confusion": {
+    "tn": 100794,
+    "fp": 5285,
+    "fn": 1621,
+    "tp": 1048
+  },
+  "normalized_utility": 0.2060885041307787,
+  "positive_patient_any_alert": 0.3723404255319149,
+  "negative_patient_any_alert": 0.021891711229946525,
+  "scope": "reused Validation; apparent calibration/threshold fit",
+  "max_score_diff": 1.7881393432617188e-06,
+  "shap_top_indices": [
+    {
+      "index": 438,
+      "mean_abs": 0.48326894640922546
+    },
+    {
+      "index": 1420,
+      "mean_abs": 0.21589729189872742
+    },
+    {
+      "index": 8,
+      "mean_abs": 0.1718965768814087
+    },
+    {
+      "index": 1505,
+      "mean_abs": 0.10262489318847656
+    },
+    {
+      "index": 1400,
+      "mean_abs": 0.08332248777151108
+    },
+    {
+      "index": 1512,
+      "mean_abs": 0.06946903467178345
+    },
+    {
+      "index": 16,
+      "mean_abs": 0.06805763393640518
+    },
+    {
+      "index": 1513,
+      "mean_abs": 0.06555652618408203
+    },
+    {
+      "index": 156,
+      "mean_abs": 0.05239037796854973
+    },
+    {
+      "index": 1566,
+      "mean_abs": 0.04864438995718956
+    },
+    {
+      "index": 252,
+      "mean_abs": 0.048241473734378815
+    },
+    {
+      "index": 1528,
+      "mean_abs": 0.0460093654692173
+    },
+    {
+      "index": 373,
+      "mean_abs": 0.042895399034023285
+    },
+    {
+      "index": 499,
+      "mean_abs": 0.04136023297905922
+    },
+    {
+      "index": 416,
+      "mean_abs": 0.04105333983898163
+    },
+    {
+      "index": 1404,
+      "mean_abs": 0.039508793503046036
+    },
+    {
+      "index": 1444,
+      "mean_abs": 0.03857940435409546
+    },
+    {
+      "index": 247,
+      "mean_abs": 0.038234833627939224
+    },
+    {
+      "index": 350,
+      "mean_abs": 0.03761092200875282
+    },
+    {
+      "index": 1250,
+      "mean_abs": 0.03392289951443672
+    }
+  ]
+}
