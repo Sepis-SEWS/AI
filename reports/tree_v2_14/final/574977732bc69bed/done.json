@@ -1,8 +1,0 @@
-{
-  "config": {
-    "base": "xgb_shallow",
-    "policy": "hard2"
-  },
-  "ap": 0.18766406714434994,
-  "auroc": 0.8769071811361412
-}
