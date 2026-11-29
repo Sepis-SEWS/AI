@@ -9,11 +9,29 @@ PhysioNet/CinC Challenge 2019의 ICU 환자 시간별 기록으로 **최근 24�
 - 최종 raw 임계값 0.10338947921991348 (Validation에서 특이도 95% 이상 조건으로 선택). Platt 보정값은 별도로 반환하며 경보는 raw 점수 기준이다. 보정 후 Brier 0.022006으로 raw 0.021967보다 개선되지 않았으므로 임상 확률로 검증됐다고 주장하지 않는다.
 - 마지막 앙상블: 94개 후보, 비교 AP 0.194507 → 0.199693, 차이 +0.005187, 환자 bootstrap CI [-0.004610, 0.018215]. 안정적 개선 근거 부족으로 미채택. 전체 탐색 Validation AP 0.212601은 최종 Test 결과가 아니다.
 - 사용자 로컬 검증: 합성 입력 self-test PASS, Validation 12명/36 시점 archived score parity PASS (최대 절대 오차 8.381903171539307e-08), 재학습 및 Test 읽기 없음.
-- 현재 기존 Backend/Frontend는 v1 연동 상태이며 v2 전환 전까지 기존 서비스 계약을 유지한다. v2는 원본 40개 변수(ICULOS 포함) 및 전체 누적 관측 이력이 필요하다. 기존 16변수만 전달하면 검증한 성능을 보장할 수 없다.
+- Backend는 기본 v1 LSTM과 `SEWS_MODEL=v2-16` 연구용 실행을 지원한다. v2는 원본 40개 변수(ICULOS 포함) 및 전체 누적 관측 이력을 사용한다.
 - 원본 라벨은 추론 입력 금지. 결측값은 null. 24행 미만은 insufficient_history, risk_score=null, alert=false. 24행 이후 score는 0~1, alert는 raw 임계값 비교.
 - 모델/보정 파일과 정책은 로컬 보존. 기존 산출물 및 Test 결과를 덮어쓰거나 재학습하지 않는다.
 - 기존 상세 실험은 [백업 브랜치](https://github.com/Sepis-SEWS/AI/tree/archive/v2-experiments-20261128)에 보존.
 - [발표용 연구 보고서](https://app.notion.com/p/426b50e0cbca817a8331d93b52de53dd)
+
+### v2-16 예측 근거 (TreeSHAP)
+
+동일한 v2-16 입력과 모델로 위험 점수와 특징별 기여도를 함께 계산한다. 양수 기여도는 모델 출력을 높이고 음수는 낮춘다. 기준값에 모든 기여도를 더하면 XGBoost의 원시 마진이 재현된다. 기여도 단위는 로그 오즈이며, 확률 단위의 경보 점수 및 Platt 보정 출력과 구분한다. `explanation.features[].value`는 전처리된 모델 입력값이므로 화면에 관측값과 단위를 보여줄 때는 원본 관측을 사용한다. [XGBoost 예측 API](https://xgboost.readthedocs.io/en/release_3.2.0/python/python_api.html#xgboost.Booster.predict)
+
+![v2-16의 검증 사례 1건에서 예측 점수를 높이고 낮춘 특징](reports/final_v2/treeshap_example.png)
+
+위 검증 사례에서는 관측 24건을 입력한 ICU 25시간 시점의 원시 점수가 `0.13147`로 경보 기준 `0.10339`를 넘었다. 체온 입력은 모델 출력을 가장 크게 올렸고(`+0.699`), 11~6시간 전 pH 평균 입력은 가장 크게 내렸다(`−0.415`). 최근 6시간의 FiO₂ **측정 여부**도 모델 출력에 기여했다. 의료진 화면에서는 예측 시각과 경보 점수 옆에 이런 기여도와 관측 추이를 함께 보여주면, 어떤 생체 신호와 측정 이력에 모델이 반응했는지 확인할 수 있다. 진단과 조치 결정에는 원본 관측과 임상 평가를 사용한다. [PhysioNet/CinC Challenge 2019 데이터 출처](https://physionet.org/content/challenge-2019/1.0.0/)
+
+`AI/`에서 원본 변수 40개를 가진 입력 JSON으로 실행한다. 로컬 시연 입력 경로를 예시로 사용한다.
+
+```sh
+python src/inference/predict_v2.py --input-json data/processed/v2-16-demo/02-model-alert.json --explain
+python src/inference/plot_v2_explanation.py --input-json data/processed/v2-16-demo/02-model-alert.json --output reports/final_v2/treeshap_example.png
+python src/inference/predict_v2.py --self-test
+```
+
+24행 미만이면 `explanation.unavailable_reason`에 `insufficient_history`를 반환한다. v2-16 가져오기는 `predict_timeline`으로 상위 8개 기여도와 나머지 기여도 합계를 저장한다. FastAPI는 예측과 설명을 같은 `prediction_id`와 `model_version`으로 제공하고, Streamlit에서 최신 예측과 선택한 경보의 근거를 볼 수 있다.
 
 ### 전달용 패키지 생성 (Windows PowerShell, AI 루트)
 
@@ -21,7 +39,7 @@ PhysioNet/CinC Challenge 2019의 ICU 환자 시간별 기록으로 **최근 24�
 python src/inference/package_v2.py
 ```
 
-생성되는 ZIP에는 검증된 모델·보정기·정책, 추론 코드와 재현에 필요한 소스 및 의존성 버전이 포함된다. 환자 원본, 분할표, 예측 점수 배열은 포함하지 않는다. 신뢰된 팀 파일만 joblib로 로드한다. 패키지 생성 후 출력된 경로를 팀에 전달한다. 백엔드/프론트 전환 및 실제 서비스 통합 검증은 별도 작업이다.
+생성되는 ZIP에는 검증된 모델·보정기·정책, 추론 코드와 재현에 필요한 소스 및 의존성 버전이 포함된다. 환자 원본, 분할표, 예측 점수 배열은 포함하지 않는다. 신뢰된 팀 파일만 joblib로 로드한다. 패키지 생성 후 출력된 경로를 팀에 전달한다. 대시보드 실행 방법은 Backend README의 v2-16 경보 근거 실행을 참고한다.
 
 ## 레포지토리 구성
 - [AI](https://github.com/Sepis-SEWS/AI): 데이터·특징·XGBoost/LSTM·앙상블·검증·SHAP·Calibration

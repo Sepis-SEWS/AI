@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -139,6 +140,13 @@ def build_inference_frame(observations: list[dict[str, Any]]) -> pd.DataFrame:
     return frame
 
 
+def inference_window(frame: pd.DataFrame, stats: dict[str, Any]) -> np.ndarray:
+    x, _ = make_sequences(frame, stats)
+    if x.shape[1:] != (WINDOW, len(FEATURES) * 4) or not np.isfinite(x[-1]).all():
+        raise ValueError("Preprocessed inference tensor incompatible with frozen LSTM")
+    return x[-1:]
+
+
 def predict(observations: list[dict[str, Any]], model: RiskLSTM,
             stats: dict[str, Any]) -> dict[str, Any]:
     frame = build_inference_frame(observations)
@@ -152,11 +160,9 @@ def predict(observations: list[dict[str, Any]], model: RiskLSTM,
             "minimum_records": WINDOW,
             "calibrated_probability": None,
         }
-    x, _ = make_sequences(frame, stats)
-    if x.shape[1:] != (WINDOW, len(FEATURES) * 4) or not np.isfinite(x[-1]).all():
-        raise ValueError("Preprocessed inference tensor incompatible with frozen LSTM")
+    x = inference_window(frame, stats)
     with torch.inference_mode():
-        logits = model(torch.from_numpy(x[-1:]))
+        logits = model(torch.from_numpy(x))
         score = float(torch.sigmoid(logits).item())
     if not np.isfinite(score) or not 0 <= score <= 1:
         raise ValueError("Invalid LSTM score")
@@ -168,6 +174,71 @@ def predict(observations: list[dict[str, Any]], model: RiskLSTM,
         "records_received": len(frame),
         "minimum_records": WINDOW,
         "calibrated_probability": None,
+    }
+
+
+def _sample_attributions(observed, reference, model, ranks, masks, raw_margin):
+    count = len(FEATURES)
+    variants = np.where(masks, observed, reference).reshape(-1, WINDOW, observed.shape[-1])
+    with torch.inference_mode():
+        base_value = float(model(torch.from_numpy(reference)).item())
+        logits = model(torch.from_numpy(variants)).numpy().astype(np.float64)
+
+    deltas = np.diff(logits.reshape(len(ranks), count + 1), axis=1)
+    # Convert step-wise deltas back to the original variable order for averaging.
+    values = np.take_along_axis(deltas, ranks, axis=1).mean(axis=0)
+    unchanged = (observed == reference).reshape(WINDOW, count, 4).all(axis=(0, 2))
+    values[unchanged] = 0.0
+    if (not np.isfinite(base_value) or not np.isfinite(values).all()
+            or not math.isclose(base_value + math.fsum(values), raw_margin, abs_tol=1e-4)):
+        raise ValueError("Shapley values do not reproduce the LSTM output")
+    ranked = np.argsort(-np.abs(values), kind="stable")
+    return {
+        "base_value": base_value,
+        "other_contribution": math.fsum(values[ranked[8:]]),
+        "features": [
+            {"name": FEATURES[i], "sources": [FEATURES[i]], "window_start": 1 - WINDOW,
+             "window_end": 0, "contribution": float(values[i])}
+            for i in ranked[:8] if values[i] != 0
+        ],
+    }
+
+
+def explain(observations: list[dict[str, Any]], model: RiskLSTM,
+            stats: dict[str, Any]) -> dict[str, Any]:
+    """Compare the same prediction with two reference inputs."""
+    frame = build_inference_frame(observations)
+    if len(frame) < WINDOW:
+        raise ValueError("An LSTM explanation requires a complete input window")
+    observed = inference_window(frame, stats)
+    missing = inference_window(frame.iloc[-WINDOW:].assign(**dict.fromkeys(FEATURES, np.nan)), stats)
+    median = observed.copy()
+    # Zero in the scaled-value channel is the training median. Keep mask, age and never-observed channels.
+    median[..., ::4] = 0
+
+    count = len(FEATURES)
+    rng = np.random.default_rng(42)
+    orders = np.stack([rng.permutation(count) for _ in range(32)])
+    orders = np.concatenate((orders, orders[:, ::-1]))
+    ranks = np.argsort(orders, axis=1)
+    visible = ranks[:, None, :] < np.arange(count + 1)[None, :, None]
+    masks = np.repeat(visible, 4, axis=-1)[:, :, None, :]
+    with torch.inference_mode():
+        margin = model(torch.from_numpy(observed))
+        score = float(torch.sigmoid(margin).item())
+        raw_margin = float(margin.item())
+    if not np.isfinite([score, raw_margin]).all():
+        raise ValueError("Invalid LSTM explanation output")
+
+    return {
+        "risk_score": score,
+        "available": True,
+        "method": "Shapley sampling",
+        "output_scale": "LSTM raw logit (log-odds)",
+        "raw_margin": raw_margin,
+        "unavailable_reason": None,
+        **_sample_attributions(observed, missing, model, ranks, masks, raw_margin),
+        "value_comparison": _sample_attributions(observed, median, model, ranks, masks, raw_margin),
     }
 
 
