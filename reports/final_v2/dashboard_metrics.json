@@ -1,0 +1,174 @@
+{
+  "model": "v2-16",
+  "split": "validation",
+  "model_sha256": "8d29dd1360ef45d983a331294b701fb0d56f83e398396fff9078459028feb4ea",
+  "rows": 108748,
+  "positive_rate": 0.024542980100783464,
+  "ap": 0.20512041459073793,
+  "calibration": {
+    "raw": {
+      "bins": [
+        {
+          "count": 102120,
+          "mean_score": 0.014909198507666588,
+          "positive_fraction": 0.015501370936153544
+        },
+        {
+          "count": 4748,
+          "mean_score": 0.13869348168373108,
+          "positive_fraction": 0.11541701769165964
+        },
+        {
+          "count": 1245,
+          "mean_score": 0.24132756888866425,
+          "positive_fraction": 0.21526104417670683
+        },
+        {
+          "count": 368,
+          "mean_score": 0.34294024109840393,
+          "positive_fraction": 0.3451086956521739
+        },
+        {
+          "count": 156,
+          "mean_score": 0.43832749128341675,
+          "positive_fraction": 0.4166666666666667
+        },
+        {
+          "count": 59,
+          "mean_score": 0.5449710488319397,
+          "positive_fraction": 0.5254237288135594
+        },
+        {
+          "count": 34,
+          "mean_score": 0.6424036622047424,
+          "positive_fraction": 0.8529411764705882
+        },
+        {
+          "count": 14,
+          "mean_score": 0.7499688863754272,
+          "positive_fraction": 1.0
+        },
+        {
+          "count": 4,
+          "mean_score": 0.8077915906906128,
+          "positive_fraction": 1.0
+        }
+      ],
+      "ece": 0.0020248651856396003,
+      "brier": 0.021542785689234734
+    },
+    "calibrated": {
+      "bins": [
+        {
+          "count": 102144,
+          "mean_score": 0.013867001980543137,
+          "positive_fraction": 0.01550751879699248
+        },
+        {
+          "count": 4595,
+          "mean_score": 0.13911831378936768,
+          "positive_fraction": 0.11534276387377584
+        },
+        {
+          "count": 1265,
+          "mean_score": 0.24112017452716827,
+          "positive_fraction": 0.20711462450592885
+        },
+        {
+          "count": 429,
+          "mean_score": 0.3413086533546448,
+          "positive_fraction": 0.30303030303030304
+        },
+        {
+          "count": 179,
+          "mean_score": 0.4417074918746948,
+          "positive_fraction": 0.4022346368715084
+        },
+        {
+          "count": 71,
+          "mean_score": 0.5448063015937805,
+          "positive_fraction": 0.49295774647887325
+        },
+        {
+          "count": 37,
+          "mean_score": 0.6436389088630676,
+          "positive_fraction": 0.7567567567567568
+        },
+        {
+          "count": 20,
+          "mean_score": 0.7388668060302734,
+          "positive_fraction": 1.0
+        },
+        {
+          "count": 8,
+          "mean_score": 0.823293149471283,
+          "positive_fraction": 1.0
+        }
+      ],
+      "ece": 0.003290401682256007,
+      "brier": 0.021560970693826675
+    }
+  },
+  "operating_points": {
+    "warning_or_higher": {
+      "threshold": 0.05863773822784424,
+      "tp": 1581,
+      "fp": 10588,
+      "fn": 1088,
+      "tn": 95491,
+      "sensitivity": 0.5923566878980892,
+      "specificity": 0.9001875960369159,
+      "precision": 0.12992028925959406,
+      "positive_hours": 12169,
+      "patients_flagged": 580
+    },
+    "warning_only": {
+      "threshold": 0.05863773822784424,
+      "tp": 533,
+      "fp": 5303,
+      "fn": 2136,
+      "tn": 100776,
+      "sensitivity": 0.1997002622705133,
+      "specificity": 0.950008955589702,
+      "precision": 0.09132967786154901,
+      "positive_hours": 5836,
+      "patients_flagged": 553
+    },
+    "alert": {
+      "threshold": 0.10338947921991348,
+      "tp": 1048,
+      "fp": 5285,
+      "fn": 1621,
+      "tn": 100794,
+      "sensitivity": 0.39265642562757586,
+      "specificity": 0.9501786404472139,
+      "precision": 0.16548239381020052,
+      "positive_hours": 6333,
+      "patients_flagged": 306
+    },
+    "assignment_warning_or_higher": {
+      "threshold": 0.5,
+      "tp": 78,
+      "fp": 33,
+      "fn": 2591,
+      "tn": 106046,
+      "sensitivity": 0.029224428624953166,
+      "specificity": 0.9996889110945616,
+      "precision": 0.7027027027027027,
+      "positive_hours": 111,
+      "patients_flagged": 32
+    },
+    "assignment_alert": {
+      "threshold": 0.75,
+      "tp": 12,
+      "fp": 0,
+      "fn": 2657,
+      "tn": 106079,
+      "sensitivity": 0.004496065942300487,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "positive_hours": 12,
+      "patients_flagged": 6
+    }
+  }
+}
