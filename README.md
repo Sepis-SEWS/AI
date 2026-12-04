@@ -9,11 +9,14 @@ PhysioNet/CinC Challenge 2019의 ICU 환자 시간별 기록으로 **최근 24�
 - 최종 raw 임계값 0.10338947921991348 (Validation에서 특이도 95% 이상 조건으로 선택). Platt 보정값은 별도로 반환하며 경보는 raw 점수 기준이다. 보정 후 Brier 0.022006으로 raw 0.021967보다 개선되지 않았으므로 임상 확률로 검증됐다고 주장하지 않는다.
 - 마지막 앙상블: 94개 후보, 비교 AP 0.194507 → 0.199693, 차이 +0.005187, 환자 bootstrap CI [-0.004610, 0.018215]. 안정적 개선 근거 부족으로 미채택. 전체 탐색 Validation AP 0.212601은 최종 Test 결과가 아니다.
 - 사용자 로컬 검증: 합성 입력 self-test PASS, Validation 12명/36 시점 archived score parity PASS (최대 절대 오차 8.381903171539307e-08), 재학습 및 Test 읽기 없음.
-- Backend는 기본 v1 LSTM과 `SEWS_MODEL=v2-16` 연구용 실행을 지원한다. v2는 원본 40개 변수(ICULOS 포함) 및 전체 누적 관측 이력을 사용한다.
+- Backend 기본 모델은 v2-16이며, `SEWS_MODEL=lstm_full_pw10`으로 기존 LSTM을 선택할 수 있다. v2는 원본 40개 변수(ICULOS 포함) 및 전체 누적 관측 이력을 사용한다.
 - 원본 라벨은 추론 입력 금지. 결측값은 null. 24행 미만은 insufficient_history, risk_score=null, alert=false. 24행 이후 score는 0~1, alert는 raw 임계값 비교.
 - 모델/보정 파일과 정책은 로컬 보존. 기존 산출물 및 Test 결과를 덮어쓰거나 재학습하지 않는다.
 - 기존 상세 실험은 [백업 브랜치](https://github.com/Sepis-SEWS/AI/tree/archive/v2-experiments-20261128)에 보존.
 - [발표용 연구 보고서](https://app.notion.com/p/426b50e0cbca817a8331d93b52de53dd)
+- [과제 기술 리포트](https://github.com/Sepis-SEWS/Backend/blob/main/TECHNICAL_REPORT.md) · [Validation 보정 및 경보 임계값](reports/final_v2/dashboard_metrics.json)
+
+Python 3.11 환경에 `requirements-submission.txt`를 설치하면 `src/inference/export_v2_features.py`로 특징 행렬을 Parquet으로 내보내고, `src/training/import_mlflow.py`로 저장된 튜닝 결과를 MLflow에 재현할 수 있습니다. 실행 예시는 [시연 및 제출 가이드](https://github.com/Sepis-SEWS/Backend/blob/main/DEMO.md)에 있습니다.
 
 ### v2-16 예측 근거 (TreeSHAP)
 
@@ -39,7 +42,9 @@ python src/inference/predict_v2.py --self-test
 python src/inference/package_v2.py
 ```
 
-생성되는 ZIP에는 검증된 모델·보정기·정책, 추론 코드와 재현에 필요한 소스 및 의존성 버전이 포함된다. 환자 원본, 분할표, 예측 점수 배열은 포함하지 않는다. 신뢰된 팀 파일만 joblib로 로드한다. 패키지 생성 후 출력된 경로를 팀에 전달한다. 대시보드 실행 방법은 Backend README의 v2-16 경보 근거 실행을 참고한다.
+Backend는 이 저장소의 최신 추론 코드와 `dist/sews-v2-16-inference.zip` 안의 모델·보정기·정책을 함께 사용한다. ZIP은 `dist/`에 둔 상태로 실행한다. 개발 환경에서 ZIP이 없으면 `reports/`의 동일한 산출물을 로드한다. joblib은 신뢰된 팀 파일만 사용한다.
+
+CPU 환경에서는 Python 3.11로 `python -m pip install -r requirements-inference.txt`를 실행한 뒤 `python src/inference/predict_v2.py --self-test`로 확인한다. ZIP의 `requirements-inference-lock.txt`는 최초 패키지 생성 환경의 버전을 기록한 파일이다. 대시보드 실행 방법은 Backend README를 참고한다.
 
 ## 레포지토리 구성
 - [AI](https://github.com/Sepis-SEWS/AI): 데이터·특징·XGBoost/LSTM·앙상블·검증·SHAP·Calibration

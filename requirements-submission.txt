@@ -1,0 +1,4 @@
+-r requirements-inference.txt
+matplotlib==3.11.2
+mlflow-skinny==3.18.0
+pyarrow==26.0.1
