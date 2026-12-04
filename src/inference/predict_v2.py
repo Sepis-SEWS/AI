@@ -5,7 +5,9 @@ import hashlib
 import json
 import math
 import sys
+from io import BytesIO
 from pathlib import Path
+from zipfile import BadZipFile, ZipFile
 import joblib
 import numpy as np
 from xgboost import DMatrix
@@ -21,6 +23,7 @@ from evaluate_frozen_v2 import logits
 MODEL_FILE = "reports/tree_v2_16/final/d8767483601d3c60/model.joblib"
 POLICY_FILE = "reports/final_v2/policy.json"
 CALIBRATOR_FILE = "reports/final_v2/calibrator.joblib"
+ARCHIVE_FILE = "dist/sews-v2-16-inference.zip"
 THRESHOLD = 0.10338947921991348
 WINDOW = 24
 MODEL_HASH = "8d29dd1360ef45d983a331294b701fb0d56f83e398396fff9078459028feb4ea"
@@ -36,16 +39,28 @@ def file_sha256(path):
 
 def load_frozen_model(root=ROOT):
     root = Path(root)
-    policy = json.loads((root / POLICY_FILE).read_text(encoding="utf-8"))
+    paths = POLICY_FILE, MODEL_FILE, CALIBRATOR_FILE
+    archive = root / ARCHIVE_FILE
+    if archive.is_file():
+        try:
+            with ZipFile(archive) as package:
+                policy_data, model_data, calibrator_data = (package.read(path) for path in paths)
+        except (BadZipFile, KeyError) as error:
+            raise ValueError("Invalid frozen inference ZIP") from error
+    else:
+        policy_data, model_data, calibrator_data = ((root / path).read_bytes() for path in paths)
+
+    policy = json.loads(policy_data)
     if (policy["hashes"]["model"] != MODEL_HASH
             or policy["calibrator_sha256"] != CAL_HASH
             or policy["threshold_raw"] != THRESHOLD
             or policy["first_23"] != "no alerts"):
         raise ValueError("Frozen policy mismatch")
-    for file, expected in ((MODEL_FILE, MODEL_HASH), (CALIBRATOR_FILE, CAL_HASH)):
-        if file_sha256(root / file) != expected:
+    for file, data, expected in ((MODEL_FILE, model_data, MODEL_HASH),
+                                 (CALIBRATOR_FILE, calibrator_data, CAL_HASH)):
+        if hashlib.sha256(data).hexdigest() != expected:
             raise ValueError("Frozen artifact checksum mismatch: " + file)
-    bundle = joblib.load(root / MODEL_FILE)
+    bundle = joblib.load(BytesIO(model_data))
     if bundle["config"]["mode"] != "personal" or bundle["config"]["base"]["arch"] != "xgb":
         raise ValueError("Wrong model configuration")
     model = bundle["model"]
@@ -53,7 +68,8 @@ def load_frozen_model(root=ROOT):
     med, scale = np.asarray(bundle["median"]), np.asarray(bundle["scale"])
     if med.shape != (len(ALL),) or scale.shape != med.shape or not np.isfinite(med).all() or not np.isfinite(scale).all() or np.any(scale <= 0):
         raise ValueError("Invalid frozen preprocessing statistics")
-    return model, {"median": med, "scale": scale, "calibrator": joblib.load(root / CALIBRATOR_FILE)}
+    return model, {"median": med, "scale": scale, "policy": policy,
+                   "calibrator": joblib.load(BytesIO(calibrator_data))}
 
 def build_raw(observations):
     if not isinstance(observations, list) or not observations:
